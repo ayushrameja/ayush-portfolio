@@ -5,9 +5,10 @@
  * quiet slate accent. No neon, nothing saturated.
  */
 @theme {
-  --font-sans: var(--font-schibsted), system-ui, sans-serif;
-  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: "Google Sans Flex", system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-sans), system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --color-paper: #f4f2ed;
   --color-pearl: #e9e8e4;
@@ -17,6 +18,11 @@
   --color-ink-2: #3a3e44;
   --color-muted: #555a61;
   --color-accent: #46607a;
+  /* Below the hero the day clears: the paper cools to open sky by the foot of the page. */
+  --color-sky: #dfe9f3;
+  --color-clear: #a9c6e3;
+  --color-deep: #1f3f5f; /* chart emphasis and button fills */
+  --color-signal: #b04a22; /* the one warm mark: "look here". 4.9:1 on paper */
 }
 
 html {
@@ -40,6 +46,11 @@ html {
 .hero {
   container-type: size;
   --pad: clamp(20px, 3.2vw, 48px);
+  /* the photo's size on screen (object-fit: cover), for things placed at a spot in the picture */
+  --ratio: var(--ratio-l);
+  --img-w: max(100cqw, 100cqh * var(--ratio));
+  --img-h: max(100cqh, 100cqw / var(--ratio));
+  --img-top: calc(50cqh - var(--img-h) / 2);
   background: linear-gradient(to bottom, #b0bdc9 0%, #d6dce0 55%, #f0ede7 100%);
 }
 
@@ -57,13 +68,11 @@ html {
  * window size. --ratio-l / --ratio-p come from the real files (components/hero/media.ts).
  */
 .hero-cover {
-  --ratio: var(--ratio-l);
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100cqw, calc(100cqh * var(--ratio)));
-  aspect-ratio: var(--ratio);
-  transform: translate(-50%, -50%);
+  left: calc(50cqw - var(--img-w) / 2);
+  top: var(--img-top);
+  width: var(--img-w);
+  height: var(--img-h);
 }
 
 /* The sky breathes in very slowly while loading */
@@ -92,83 +101,241 @@ html {
     linear-gradient(var(--color-ink), var(--color-ink)) center / 1px 100% no-repeat;
 }
 
-.hero-chart-slot {
+/* Loading readout: a hairline progress bar under the numbers */
+.hero-readout {
+  max-width: calc(100cqw - 2 * var(--pad) - 3.5rem);
+}
+.hero-bar {
+  display: block;
+  width: min(15rem, 100%);
+  height: 1px;
+  margin: 0.55rem 0 0.35rem;
+  background: rgb(22 24 27 / 0.22);
+}
+.hero-bar > span {
+  display: block;
+  height: 3px;
+  margin-top: -1px;
+  background: var(--color-ink);
+  transform-origin: 0 50%;
+}
+
+/* Phones: lake mist over everything below the waterline while the intro runs (see HeroReveal) */
+.hero-fog {
+  display: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, rgb(226 229 229 / 0) 0, #e2e5e5 4.5%, #e9e8e4 100%);
+}
+
+/*
+ * Wide screens: the name is set on the water either side of him, first name left, last name right,
+ * with its baseline pinned to a height in the photo (--name-y, % of hero.jpg) at every window size.
+ */
+.hero-title {
   position: absolute;
   left: var(--pad);
-  top: 34cqh;
-  width: min(42rem, 100cqw - 2 * var(--pad) - 5.5rem);
+  right: var(--pad);
+  top: calc(50cqh + (var(--name-y) - 50) / 100 * var(--img-h));
+  transform: translateY(-100%);
 }
-.hero-chart {
+.hero-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: -0.2em; /* the box ends on the baseline */
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-size: min(7.7cqw, 17cqh);
+  text-shadow: 0 0 28px rgb(244 242 237 / 0.5);
+}
+.hero-eyebrow {
+  margin-bottom: 0.2rem;
+}
+.hero-cta {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 1.6rem);
+}
+.hero-place {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 1.05rem);
+  white-space: nowrap;
+}
+
+/* The name decoding out of data glyphs (components/hero/Decode.tsx) */
+.hero-glyph {
   position: relative;
-  width: 100%;
-  aspect-ratio: 480 / 132;
-  color: var(--color-ink);
+  display: inline-block;
 }
-.hero-now-dot {
+.hero-glyph-final {
+  display: inline-block;
+  transition:
+    opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-glyph[data-s="0"] .hero-glyph-final,
+.hero-glyph[data-s="1"] .hero-glyph-final {
+  opacity: 0;
+  filter: blur(7px);
+  transform: translateY(0.07em);
+  transition: none;
+}
+.hero-glyph-code {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 0.12em;
+  font-family: var(--font-mono);
+  font-size: 0.46em;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-accent);
+  opacity: 0;
+}
+.hero-glyph[data-s="1"] .hero-glyph-code {
+  opacity: 1;
+}
+
+/* The text panel: light frosted glass. Opaque enough that ink passes contrast over any picture. */
+.hero-card-slot {
+  left: var(--pad);
+  bottom: clamp(20px, 4.5cqh, 44px);
+  width: min(25.5rem, max(21rem, 29cqw));
+}
+/* No panel: the words sit straight on the photograph, held by a soft glow of the sky's own colour. */
+.hero-card {
+  position: relative;
+  text-shadow:
+    0 0 18px rgb(244 242 237 / 0.9),
+    0 0 4px rgb(244 242 237 / 0.7);
+}
+.hero-line {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.hero-now {
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+/* short wide windows: the panel must stay clear of the name above it */
+@container (max-height: 780px) {
+  .hero-now {
+    display: none;
+  }
+}
+
+/* Annotations on the picture */
+.hero-point {
   position: absolute;
   width: 7px;
   height: 7px;
   margin: -3.5px;
   border-radius: 50%;
-  background: var(--color-ink);
+  border: 1px solid rgb(22 24 27 / 0.85);
+  background: var(--color-paper);
 }
-.hero-now-dot::after {
+.hero-point::after {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -6px;
   border-radius: 50%;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--color-paper);
   opacity: 0;
-  animation: hero-ping 2.8s ease-out infinite;
+  animation: hero-ping 3.2s ease-out 2s infinite;
 }
 @keyframes hero-ping {
   0% {
     transform: scale(0.5);
-    opacity: 0.7;
+    opacity: 0.9;
   }
   70%,
   100% {
-    transform: scale(1.5);
+    transform: scale(1.7);
     opacity: 0;
   }
 }
-
-/* The name card: light frosted glass. Opaque enough that ink passes contrast over any picture. */
-.hero-card-slot {
-  left: var(--pad);
-  bottom: clamp(20px, 4.5cqh, 44px);
-  width: min(30rem, 34cqw);
+/* Fig. 01: the label sits at a height in the picture but never leaves the window */
+.hero-fig {
+  --fig-w: 11.5rem;
+  position: absolute;
+  top: calc(var(--img-top) + var(--ey) / 100 * var(--img-h));
+  left: min(50cqw + (var(--lx) - 50) / 100 * var(--img-w), 100cqw - var(--pad) - var(--fig-w));
+  translate: 0 -50%;
 }
-.hero-card {
-  position: relative;
-  border-radius: 22px;
-  padding: 1.5rem 1.75rem 1.6rem;
-  background: rgb(246 245 241 / 0.76);
-  border: 1px solid rgb(255 255 255 / 0.7);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 1px 2px rgb(22 24 27 / 0.06),
-    0 28px 60px -28px rgb(22 24 27 / 0.38);
-  -webkit-backdrop-filter: blur(22px) saturate(1.1);
-  backdrop-filter: blur(22px) saturate(1.1);
+.hero-fig-run {
+  --fig-w: 11.5rem;
+  position: absolute;
+  top: calc(var(--img-top) + var(--ey) / 100 * var(--img-h));
+  left: calc(50cqw + (var(--ex) - 50) / 100 * var(--img-w));
+  width: calc(min(50cqw + (var(--lx) - 50) / 100 * var(--img-w), 100cqw - var(--pad) - var(--fig-w)) - (50cqw + (var(--ex) - 50) / 100 * var(--img-w)));
+  height: 1px;
+  background: rgb(22 24 27 / 0.8);
+  box-shadow: 0 0 0 1px rgb(244 242 237 / 0.4);
+  transform-origin: 0 50%;
 }
-.hero-name {
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.028em;
-  font-size: clamp(2.5rem, min(4.3cqw, 9cqh), 4.4rem);
+.hero-tower {
+  position: absolute;
 }
-.hero-line {
-  font-size: 0.97rem;
-  line-height: 1.55;
-  text-wrap: pretty;
+.hero-reticle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border-radius: 50%;
+  border: 1px solid rgb(22 24 27 / 0.8);
+  background:
+    linear-gradient(var(--color-ink), var(--color-ink)) center / 34px 1px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) center / 1px 34px no-repeat;
+  background-clip: border-box;
 }
-.hero-now {
-  font-size: 0.86rem;
-  line-height: 1.5;
+.hero-reticle::before {
+  /* clears the middle of the cross-hair, so the pod itself stays visible */
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(0);
+  background: rgb(233 232 228 / 0.55);
 }
-.hero-credit-inline {
-  display: none;
+.hero-tower-line {
+  position: absolute;
+  right: 15px;
+  top: 0;
+  width: clamp(18px, 2.4cqw, 40px);
+  height: 1px;
+  background: rgb(22 24 27 / 0.7);
+}
+.hero-tower-label {
+  position: absolute;
+  right: calc(15px + clamp(18px, 2.4cqw, 40px) + 8px);
+  top: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  text-align: right;
+}
+/* narrower windows: no room left of the tower */
+@container (max-aspect-ratio: 31/20) and (min-aspect-ratio: 4/5) {
+  .hero-tower {
+    display: none;
+  }
+}
+/* narrower wide windows (a tablet on its side): no room beside his shoulder for the caption */
+@container (max-aspect-ratio: 3/2) and (min-aspect-ratio: 4/5) {
+  .hero-notes {
+    display: none;
+  }
+}
+@container (max-aspect-ratio: 5/4) and (min-aspect-ratio: 4/5) {
+  .hero-name {
+    font-size: min(6.6cqw, 17cqh);
+  }
 }
 
 .hero-btn {
@@ -224,19 +391,21 @@ html {
 
 /* Portrait windows (phones). Keep in step with PORTRAIT_QUERY in components/hero/config.ts. */
 @media (max-aspect-ratio: 4/5) {
-  /* Phones: lift the picture so his face sits above the bottom sheet; the strip it leaves at the
-     bottom is hidden behind the sheet. */
-  .hero-cover {
+  /* Phones: lift the picture so his face sits above the bottom sheet; the strip that leaves at
+     the bottom is hidden behind the sheet. */
+  .hero {
     --ratio: var(--ratio-p);
     --lift: 16.5cqh;
-    top: calc(50% - var(--lift));
+    --img-top: calc(50cqh - var(--img-h) / 2 - var(--lift));
   }
-  .hero-chart-slot {
-    top: 30cqh;
-    width: calc(100cqw - 2 * var(--pad) - 3rem);
+  .hero-fig {
+    /* phones: the label ends where the leader does, left of his face */
+    left: auto;
+    right: calc(100cqw - (50cqw + (var(--lx) - 50) / 100 * var(--img-w)) + 3px);
+    padding: 0.35rem 0.55rem;
   }
-  .hero-chart {
-    aspect-ratio: 480 / 190;
+  .hero-fog {
+    display: block;
   }
   .hero-card-slot {
     left: 0;
@@ -244,34 +413,214 @@ html {
     bottom: 0;
     width: auto;
   }
+  /* phones: no sheet; the photograph fades into the page and the words sit in that fade */
+  .hero-card-slot::before {
+    content: "";
+    position: absolute;
+    inset: -7rem 0 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgb(244 242 237 / 0) 0%,
+      rgb(244 242 237 / 0.82) 32%,
+      var(--color-paper) 62%
+    );
+    pointer-events: none;
+  }
   .hero-card {
-    border-radius: 22px 22px 0 0;
-    border-bottom: 0;
-    padding: 1.05rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
-    background: rgb(246 245 241 / 0.86);
+    padding: 0 1.25rem calc(1.1rem + env(safe-area-inset-bottom));
+    text-shadow: none;
   }
-  .hero-card-place {
-    display: none;
-  }
+
   .hero-name {
-    margin-top: 0;
-    font-size: clamp(2.2rem, 11cqw, 3rem);
+    display: block;
+    margin: 0.45rem 0 0.6rem;
+    font-size: clamp(2.2rem, 11.5cqw, 3.1rem);
+    letter-spacing: -0.03em;
+    text-shadow: none;
+  }
+  .hero-eyebrow {
+    margin-bottom: 0;
   }
   .hero-line {
     font-size: 0.88rem;
     line-height: 1.45;
   }
   .hero-now {
+    display: block;
     font-size: 0.8rem;
   }
-  .hero-credit-inline {
-    display: inline;
+}
+
+/* Short phones (and any phone with the browser bars showing): lift him further, trim the sheet */
+@media (max-aspect-ratio: 4/5) and (max-height: 760px) {
+  .hero {
+    --lift: 20cqh;
+  }
+  .hero-card {
+    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
+  }
+  .hero-name {
+    margin: 0.3rem 0 0.45rem;
+    font-size: clamp(2rem, 10.5cqw, 2.6rem);
+  }
+  .hero-now {
+    display: none;
+  }
+  .hero-actions {
+    margin-top: 0.8rem;
+  }
+}
+
+/* ── The page under the hero ────────────────────────────────────────────────────────────────── */
+
+/*
+ * One sky, top to bottom: overcast paper where the data is still raw, open blue where it ships.
+ * It is a single gradient on the wrapper, so the clearing costs nothing while scrolling.
+ */
+.day {
+  --pad: clamp(20px, 3.2vw, 48px);
+  position: relative;
+  background: linear-gradient(
+    to bottom,
+    var(--color-paper) 0%,
+    #eff0ee 20%,
+    #e8ecee 42%,
+    var(--color-sky) 66%,
+    #c9dbec 88%,
+    var(--color-clear) 100%
+  );
+}
+
+/* Small monospace labels and readouts */
+.label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Section titles: Sora 600, with an Instrument Serif italic for the accent words */
+.title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-size: clamp(2.6rem, 8.2vw, 7.5rem);
+  text-wrap: balance;
+}
+.accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* A small data point used as a bullet */
+.pt {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Buttons below the hero: a dot inside grows to fill the pill on hover (see components/Magnet) */
+.btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 0.95rem 1.6rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color 0.4s, border-color 0.4s;
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 100%;
+  width: 170%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn:hover::before,
+.btn:focus-visible::before {
+  transform: translate(-50%, -50%) scale(1);
+}
+.btn-ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.btn-ink::before {
+  background: var(--color-deep);
+}
+.btn-line {
+  border: 1px solid rgb(22 24 27 / 0.4);
+  color: var(--color-ink);
+}
+.btn-line::before {
+  background: var(--color-ink);
+}
+.btn-line:hover,
+.btn-line:focus-visible {
+  color: var(--color-paper);
+  border-color: var(--color-ink);
+}
+
+/* Links in running text and lists: the underline is drawn in from the left */
+.draw {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.draw:hover,
+.draw:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* "Active" marker: a live reading */
+.live {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-signal);
+}
+.live::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid var(--color-signal);
+  opacity: 0;
+  animation: hero-ping 2.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live::after {
+    animation: none;
+  }
+  .btn::before,
+  .draw {
+    transition: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-sky-drift,
-  .hero-now-dot::after {
+  .hero-point::after {
     animation: none;
   }
 }
