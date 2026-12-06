@@ -1,5 +1,5 @@
 import Hero from "@/components/hero/Hero";
-import Rail from "@/components/Rail";
+import Cylinder from "@/components/Cylinder";
 import Footer from "@/components/Footer";
 import Intro from "@/components/home/Intro";
 import Figure from "@/components/home/Figure";
@@ -17,21 +17,19 @@ export default function Home() {
   const today = new Date();
   const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   return (
-    <>
-      <main>
-        <Hero />
-        <div className="day">
-          <Intro />
-          <Figure n="02" shape="trend" from="Scatter" to="Fit" />
-          <Work />
-          <Career now={now} />
-          <Figure n="03" shape="grid" from="Unstructured" to="Structured" className="h-[120px] md:h-[170px]" />
-          <Toolkit />
-          <Contact />
-          <Footer year={today.getFullYear()} />
-        </div>
-      </main>
-      <Rail />
-    </>
+    <main>
+      <Hero />
+      <div className="day">
+        <Intro />
+        <Figure n="02" shape="trend" from="Scatter" to="Fit" />
+        <Work />
+        <Career now={now} />
+        <Figure n="03" shape="grid" from="Unstructured" to="Structured" className="h-[120px] md:h-[170px]" />
+        <Toolkit />
+        <Contact />
+        <Footer year={today.getFullYear()} />
+      </div>
+      <Cylinder />
+    </main>
   );
 }

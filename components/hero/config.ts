@@ -14,10 +14,10 @@ export const HERO_FILES = {
   /** the scene with him in it, chest-up, centred */
   hero: { file: "/assets/hero/hero.jpg", width: 2720, height: 1536 },
   /** the same for phones */
-  heroMobile: { file: "/assets/hero/hero-mobile.jpg", width: 1536, height: 2720 },
+  heroMobile: { file: "/assets/hero/hero-mobile.jpg", width: 1440, height: 3200 },
   /** him only, transparent, same frame as hero.jpg / hero-mobile.jpg */
   cutout: { file: "/assets/hero/cutout.webp", width: 2720, height: 1536 },
-  cutoutMobile: { file: "/assets/hero/cutout-mobile.webp", width: 1536, height: 2720 },
+  cutoutMobile: { file: "/assets/hero/cutout-mobile.webp", width: 1440, height: 3200 },
 } as const;
 
 /** Living photo: the EMPTY scene moving, about 5 s, seamless. Optional: without them the still photo stays. */
@@ -35,21 +35,21 @@ export const SEAM = 16; // sky and scene overlap and blend over this much
 export const TRAVEL = SKY_H - SEAM;
 
 /** Timings, in seconds unless named otherwise. */
-export const MIN_LOADING_MS = 2600;
+export const MIN_LOADING_MS = 1400;
 export const MAX_LOADING_MS = 10_000; // never wait longer than this for slow images
-export const LOCK_S = 0.5; // the beat after the clustering converges, before the camera moves
-export const TILT_S = 2.4;
-export const HOLD_S = 0.18; // the dot skyline holds on the real one for a moment
-export const PLOT_S = 1.15; // the dots leave the skyline and gather into him
-export const RESOLVE_S = 0.85; // the photograph comes up through the dots
-export const NAME_DELAY_S = 0.25; // after the photograph starts to resolve
+export const LOCK_S = 0.2; // the beat after the clustering converges, before the camera moves
+export const TILT_S = 1.6;
+export const HOLD_S = 0.08; // the dot skyline holds on the real one for a moment
+export const PLOT_S = 0.8; // the dots leave the skyline and gather into him
+export const RESOLVE_S = 0.6; // the photograph comes up through the dots
+export const NAME_DELAY_S = 0.15; // after the photograph starts to resolve
 export const START_TILT_DEG = 40; // camera tilt shown while loading; reads 0° at the horizon
 
 /** The loading scatter: how many dots, and how often k-means takes a step on them. */
 export const FIELD = {
   points: { landscape: 3600, portrait: 1800 },
   clusters: { landscape: 4, portrait: 3 },
-  stepMs: 170,
+  stepMs: 110,
 } as const;
 
 /**
@@ -58,7 +58,7 @@ export const FIELD = {
  */
 export const SKYLINE = {
   landscape: { top: 0, water: 51.5 },
-  portrait: { top: 10, water: 44 },
+  portrait: { top: 3, water: 21.6 },
 } as const;
 
 /** Toronto City Hall, rounded. Used for the coordinates readout and the sun curve. */
@@ -70,20 +70,18 @@ export const PLACE = {
   timeZone: "America/Toronto",
 } as const;
 
-/**
- * The caption pinned to him, in % of the photo: the leader line starts at (x, y) on him, bends at
- * (ex, ey) and the label starts at lx. Adjust once a new photo is in.
- */
-export const FIGURE = {
-  landscape: { x: 73, y: 77.5, ex: 78.2, ey: 81, lx: 81.5 },
-  /** phones: the label sits left of his face, the line runs back to his temple */
-  portrait: { x: 35.5, y: 61, ex: 31, ey: 56.5, lx: 29.5 },
-} as const;
-
 /** A second annotation on wide screens: the CN Tower's pod, in % of hero.jpg, with its real position. */
 export const TOWER = { x: 27, y: 15.2, label: "CN Tower", coords: "43.6426° N 79.3871° W" } as const;
 
-/** Wide screens: the name sits on the water either side of him; its baseline, in % of hero.jpg. */
-export const NAME_Y = 66.5;
+/**
+ * His name, set big BEHIND him (between the moving scene and the cut-out). It decodes over the still
+ * photo first, so the whole name reads; then he steps in front of it, and for a moment the outline
+ * of the letters he hides is drawn over him before it fades. Where it sits and how big it is:
+ * .hero-bigname in app/globals.css.
+ */
+export const NAME_FULL_S = 1.3; // from the start of the decode: how long the name reads whole
+export const FRONT_S = 0.7; // he steps in front of it (the cut-out fades up over the still)
+export const TRACE_HOLD_S = 1.0; // the outline over him holds, then fades
+export const TRACE_FADE_S = 1.0;
 
 export const SESSION_KEY = "ak-hero-seen";

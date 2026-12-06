@@ -1,14 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- The tower-k from the "Skyline" logo, refit for small sizes: no needle, heavier strokes, on a patch of the hero's sky so it shows on light and dark tabs. -->
-  <defs>
-    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c3ced8"/>
-      <stop offset="1" stop-color="#f4f2ed"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="13" fill="url(#s)"/>
-  <path d="M17 13H28V57H17Z" fill="#16181b"/>
-  <path d="M24 34.5L37 21H51L24 48.5Z" fill="#16181b"/>
-  <path d="M24 35.5L52.5 57H37.5L24 47Z" fill="#16181b"/>
-  <rect x="12" y="6" width="21" height="9" rx="2.5" fill="#46607a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 92 92">
+  <!-- The K mark, "Datum · Tile" (option 07a): a rounded square cut into a K, one slice in slate. Same drawing as components/Logo.tsx. -->
+  <style>.i{fill:#16181b}.s{fill:#46607a}@media (prefers-color-scheme:dark){.i{fill:#eeece6}.s{fill:#9db4cb}}</style>
+  <clipPath id="t"><rect x="4" y="4" width="92" height="92" rx="22"/></clipPath>
+  <g clip-path="url(#t)">
+    <path d="M-10 -10L29.75 -10L29.75 110L-10 110Z" class="i"/>
+    <path d="M38.25 -10L38.25 41.81L179.07 -89.51Z" class="i"/>
+    <path d="M38.25 110L38.25 58.19L179.07 189.51Z" class="i"/>
+    <path d="M41.93 50L184.87 -83.29L184.87 183.29Z" class="s"/>
+  </g>
 </svg>

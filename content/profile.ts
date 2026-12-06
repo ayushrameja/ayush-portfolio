@@ -15,6 +15,11 @@ export const PROFILE = {
   /** one line, for the hero */
   line: "I turn messy operational data, from logs and comments to workflows, into models, pipelines and dashboards people act on.",
   now: "Currently at Sanofi, in regulated pharmaceutical manufacturing.",
+  /** the hero's own, shorter versions of the two lines above */
+  heroLine: "I turn messy operational data into models and dashboards people act on.",
+  /** where he works, under his title in the hero */
+  company: "Sanofi",
+  companyNote: "Pharma manufacturing",
 } as const;
 
 /** The four numbers on the first screen (all from the Sanofi role). */

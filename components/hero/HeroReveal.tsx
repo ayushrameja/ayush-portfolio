@@ -13,8 +13,8 @@
  *             cut-out), the one data point this page is about.
  *   reveal  : the photograph resolves through the stipple and comes alive (the scene behind him is
  *             a short video loop; he is the still cut-out on top, so his face never changes). His
- *             name decodes out of data glyphs on the water either side of him; on phones it sits in
- *             a sheet under him.
+ *             name decodes out of data glyphs, big, over the still photo; then he steps in front
+ *             of it, and the outline of the letters he hides lingers on him for a moment.
  *
  * Plays once per browser session, a click or tap skips it, and with reduced motion (or on a repeat
  * visit) there is no canvas and no tilt, only a short fade. One frame loop (framer-motion's) drives
@@ -28,6 +28,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import {
   AnimatePresence,
@@ -40,20 +41,21 @@ import {
   useTransform,
 } from "framer-motion";
 import Link from "next/link";
-import { PROFILE } from "@/content/profile";
+import { PROFILE, STATS } from "@/content/profile";
 import type { HeroMedia, Still } from "./media";
 import Logo from "@/components/Logo";
+import Magnet from "@/components/Magnet";
 import Decode from "./Decode";
 import { Field, readFigure, readRoofline, type Layout, type Stage } from "./field";
 import {
   FIELD,
-  FIGURE,
+  FRONT_S,
   HOLD_S,
   LOCK_S,
   MAX_LOADING_MS,
   MIN_LOADING_MS,
   NAME_DELAY_S,
-  NAME_Y,
+  NAME_FULL_S,
   PLACE,
   PLOT_S,
   PORTRAIT_QUERY,
@@ -65,6 +67,8 @@ import {
   START_TILT_DEG,
   TILT_S,
   TOWER,
+  TRACE_FADE_S,
+  TRACE_HOLD_S,
   TRAVEL,
 } from "./config";
 
@@ -128,6 +132,13 @@ const subscribePortrait = (cb: () => void) => {
 const isPortrait = () => window.matchMedia(PORTRAIT_QUERY).matches;
 const notPortrait = () => false;
 
+/** Toronto's time for the corner readout, from the minute the clock store hands back. */
+const TORONTO_TIME = new Intl.DateTimeFormat("en-CA", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: PLACE.timeZone,
+});
+
 function seenThisSession(): boolean {
   try {
     return window.sessionStorage.getItem(SESSION_KEY) === "1";
@@ -183,37 +194,77 @@ function Photo({
 }
 
 /**
- * The living photo: the moving empty scene with the still cut-out of him on top. It only fades in
- * once the video can play AND the cut-out has loaded, so he can never be missing for a frame. If
- * the video fails, the still photo underneath simply stays. The cut-out is there from the start
- * (the intro samples it for the stipple); the video only joins once the stills are in (`play`).
+ * His name, big. `trace` is the same name as a thin outline only (drawn over him, see Living).
+ * Every letter of the solid one keeps its final width while it decodes, so the two always line up.
+ */
+function BigName({
+  rows,
+  trace = false,
+  delay = 0,
+  duration = 0.95,
+  still = false,
+}: {
+  rows: string[];
+  trace?: boolean;
+  delay?: number;
+  duration?: number;
+  still?: boolean;
+}) {
+  return (
+    <div aria-hidden className={`hero-bigname font-display ${trace ? "hero-bigname-trace" : ""}`}>
+      {rows.map((row, i) => (
+        <span key={row} className="block">
+          {trace ? row : <Decode text={row} still={still} delay={delay + i * 0.3} duration={duration} />}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The living photo, in layers: the moving empty scene, then his name (`behind`), then the still
+ * cut-out of him, then (`trace`) the outline of the letters he hides, masked to his shape.
+ *
+ * Until `front`, only the still photo and the name show, so the name reads whole. Then the cut-out
+ * fades up over the still (the same pixels, so all that changes is that he is now in front of his
+ * name), and only once he is fully there does the moving scene join underneath, so he can never be
+ * missing for a frame. If the video fails (or with reduced motion) the still scene simply stays.
+ * The cut-out is loaded from the start: the intro samples it for the stipple.
  */
 function Living({
   video,
   cutout,
   play,
-  delay,
+  still,
+  front,
+  at,
+  behind,
+  trace,
   cutoutRef,
 }: {
   video: string;
   cutout: Still;
   play: boolean;
-  delay: number;
+  still: boolean;
+  front: boolean;
+  /** seconds after `front` before he steps forward */
+  at: number;
+  behind?: ReactNode;
+  trace?: ReactNode;
   cutoutRef: (el: HTMLImageElement | null) => void;
 }) {
   const [canPlay, setCanPlay] = useState(false);
   const [cutoutIn, setCutoutIn] = useState(false);
   const [failed, setFailed] = useState(false);
+  const moving = play && !still && !failed;
+  const show = front && cutoutIn;
+  const off = { duration: 0.01 };
+  const traceT = FRONT_S + TRACE_HOLD_S + TRACE_FADE_S;
   return (
-    <motion.div
-      aria-hidden
-      className="absolute inset-0"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: canPlay && cutoutIn && !failed ? 1 : 0 }}
-      transition={{ duration: 0.9, delay }}
-    >
-      {play && !failed && (
-        <video
+    <>
+      {moving && (
+        <motion.video
+          aria-hidden
           src={video}
           muted
           loop
@@ -224,10 +275,44 @@ function Living({
           onCanPlay={() => setCanPlay(true)}
           onError={() => setFailed(true)}
           className="absolute inset-0 h-full w-full object-cover"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: show && canPlay ? 1 : 0 }}
+          transition={show ? { duration: 0.9, delay: at + FRONT_S } : off}
         />
       )}
-      <Photo still={cutout} imgRef={cutoutRef} onLoad={() => setCutoutIn(true)} />
-    </motion.div>
+      {behind}
+      <motion.div
+        aria-hidden
+        className="absolute inset-0"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: show ? 1 : 0 }}
+        transition={show ? { duration: still ? 0.5 : FRONT_S, ease: "easeOut", delay: at } : off}
+      >
+        <Photo still={cutout} imgRef={cutoutRef} onLoad={() => setCutoutIn(true)} />
+      </motion.div>
+      {trace && show && (
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            WebkitMaskImage: `url(${cutout.src})`,
+            maskImage: `url(${cutout.src})`,
+            WebkitMaskSize: "100% 100%",
+            maskSize: "100% 100%",
+          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{
+            duration: traceT,
+            times: [0, FRONT_S / traceT, (FRONT_S + TRACE_HOLD_S) / traceT, 1],
+            ease: "easeInOut",
+            delay: at,
+          }}
+        >
+          {trace}
+        </motion.div>
+      )}
+    </>
   );
 }
 
@@ -486,7 +571,6 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
   const quick = mode === "quick";
   const nameDelay = quick ? 0.12 : NAME_DELAY_S;
   const living = portrait ? media.livingMobile : media.living;
-  const figure = portrait ? FIGURE.portrait : FIGURE.landscape;
   const points = FIELD.points[portrait ? "portrait" : "landscape"].toLocaleString("en-CA");
   const clusters = FIELD.clusters[portrait ? "portrait" : "landscape"];
   const fade = (delay: number, y = 12) => ({
@@ -494,34 +578,48 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
     animate: { opacity: 1, y: 0 },
     transition: { duration: quick ? 0.5 : 0.9, ease: OUT, delay: quick ? Math.min(delay, 0.35) : delay },
   });
-  const decode = (text: string, at: number) => (
-    <Decode text={text} still={reduce} delay={quick ? 0.1 : nameDelay + at} duration={quick ? 0.5 : 0.95} />
+  // His name behind him: one line on wide screens, first and last name stacked on phones
+  const nameRows = portrait ? [FIRST_NAME, LAST_NAME] : [PROFILE.name];
+  const name = (
+    <BigName rows={nameRows} still={reduce} delay={quick ? 0.1 : nameDelay} duration={quick ? 0.5 : 0.95} />
   );
+  // when he steps in front of it: once it has read whole for a moment
+  const frontAt = quick ? 0.9 : nameDelay + NAME_FULL_S;
 
   const vars = {
     "--ratio-l": ratio.landscape.toFixed(5),
     "--ratio-p": ratio.portrait.toFixed(5),
-    "--name-y": NAME_Y,
   } as CSSProperties;
 
   const actions = (
-    <motion.div className="hero-actions mt-4 flex flex-wrap items-center gap-2.5" {...fade(nameDelay + 1)}>
-        <a href={`mailto:${PROFILE.email}`} className={`hero-btn hero-btn-ink ${FOCUS}`}>
-          Email
-          <span aria-hidden className="hero-btn-arrow">→</span>
-        </a>
-        <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className={`hero-btn hero-btn-line ${FOCUS}`}>
-          LinkedIn <span aria-hidden>↗</span>
-        </a>
+    <motion.div className="hero-actions mt-5 flex flex-wrap items-center gap-2.5" {...fade(nameDelay + 0.9)}>
+      <Magnet href={`mailto:${PROFILE.email}`}>
+        Get in touch <span aria-hidden>→</span>
+      </Magnet>
+      <Magnet href="#work" variant="line">
+        See my work
+      </Magnet>
     </motion.div>
   );
-  const blurb = (
+  // Where he works, right under his title: two typefaces in this block, the serif title and the sans
+  const at = (
+    <motion.p className="hero-at" {...fade(nameDelay + 0.7)}>
+      <span aria-hidden className="hero-live" />
+      <span>
+        at <b>{PROFILE.company}</b> · {PROFILE.companyNote}
+      </span>
+    </motion.p>
+  );
+  // What he does and how to reach him, in paper on the dark vignette (wide screens and phones alike)
+  const copy = (
     <>
-      <motion.p className="hero-line text-ink-2" {...fade(nameDelay + 0.75)}>
-        {PROFILE.line}
+      <h1 className="sr-only">{PROFILE.name}</h1>
+      <motion.p className="hero-role" {...fade(nameDelay, 0)}>
+        {PROFILE.role}
       </motion.p>
-      <motion.p className="hero-now mt-2.5 text-ink-2" {...fade(nameDelay + 0.85)}>
-        {PROFILE.now}
+      {at}
+      <motion.p className="hero-line text-paper/85" {...fade(nameDelay + 0.75)}>
+        {PROFILE.heroLine}
       </motion.p>
       {actions}
     </>
@@ -610,17 +708,23 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
               imgs.current.hero = el;
             }}
           />
-          {onClient && !reduce && living && (
+          {onClient && living ? (
             <Living
               key={portrait ? "p" : "l"}
               video={living.video}
               cutout={living.cutout}
               play={phase !== "loading" || run > 0}
-              delay={revealed ? (quick ? 0.4 : RESOLVE_S) : 0}
+              still={reduce}
+              front={revealed}
+              at={frontAt}
+              behind={revealed && name}
+              trace={revealed && !reduce && <BigName rows={nameRows} trace />}
               cutoutRef={(el) => {
                 imgs.current.cutout = el;
               }}
             />
+          ) : (
+            revealed && name
           )}
         </div>
       </motion.div>
@@ -628,75 +732,18 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
       {/* The point field: scatter, dot skyline, stipple */}
       <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-[5] h-full w-full font-mono" />
 
-      {/* Annotations pinned to the picture, the way data points get captioned */}
-      {revealed && (
-        <div
-          aria-hidden
-          className="hero-notes pointer-events-none absolute inset-0 z-20"
-          style={{ "--fx": figure.x, "--fy": figure.y, "--ex": figure.ex, "--ey": figure.ey, "--lx": figure.lx } as CSSProperties}
-        >
+      {/* The CN Tower, captioned the way a data point gets labelled (wide screens only) */}
+      {revealed && !portrait && (
+        <div aria-hidden className="hero-notes pointer-events-none absolute inset-0 z-20">
           <div className="hero-cover">
-            <motion.svg
-              key={`leader-${run}-${portrait ? "p" : "l"}`}
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              className="absolute inset-0 h-full w-full"
-              fill="none"
-              initial={{
-                opacity: 0,
-                clipPath: reduce ? "inset(0 0% 0 0%)" : portrait ? `inset(0 0% 0 ${figure.x}%)` : `inset(0 ${100 - figure.x}% 0 0%)`,
-              }}
-              animate={{ opacity: 1, clipPath: "inset(0 0% 0 0%)" }}
-              transition={{ duration: quick ? 0.4 : 0.6, ease: OUT, delay: quick ? 0.35 : nameDelay + 1.2 }}
-            >
-              {/* a pale line under the ink one, so the leader reads over his dark jacket and the light water alike */}
-              {[
-                ["#f4f2ed", 3, 0.55],
-                ["#16181b", 1, 0.8],
-              ].map(([stroke, width, opacity]) => (
-                <path
-                  key={stroke}
-                  d={`M${figure.x} ${figure.y} L${figure.ex} ${figure.ey}${portrait ? ` H${figure.lx}` : ""}`}
-                  stroke={String(stroke)}
-                  strokeOpacity={opacity}
-                  strokeWidth={width}
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
-            </motion.svg>
-            <motion.span
-              key={`dot-${run}`}
-              className="hero-point"
-              style={{ left: `${figure.x}%`, top: `${figure.y}%` }}
-              initial={{ opacity: 0, scale: reduce ? 1 : 2.4 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, ease: OUT, delay: quick ? 0.3 : nameDelay + 1.05 }}
-            />
-            {!portrait && (
-              <motion.div key={`tower-${run}`} className="hero-tower" style={{ left: `${TOWER.x}%`, top: `${TOWER.y}%` }} {...fade(nameDelay + 2, 0)}>
-                <span className="hero-reticle" />
-                <span className="hero-tower-line" />
-                <p className="hero-mono hero-tower-label leading-[1.7] text-ink">
-                  <span className="text-accent">Ref. 01</span> · {TOWER.label}
-                </p>
-              </motion.div>
-            )}
+            <motion.div key={`tower-${run}`} className="hero-tower" style={{ left: `${TOWER.x}%`, top: `${TOWER.y}%` }} {...fade(nameDelay + 1.4, 0)}>
+              <span className="hero-reticle" />
+              <span className="hero-tower-line" />
+              <p className="hero-mono hero-tower-label leading-[1.7] text-ink">
+                <span className="text-accent">Ref. 01</span> · {TOWER.label}
+              </p>
+            </motion.div>
           </div>
-          {/* The label keeps to the window: on wide screens the line runs out to it, however far that is */}
-          {!portrait && (
-            <motion.span
-              key={`run-${run}`}
-              className="hero-fig-run"
-              initial={{ scaleX: reduce ? 1 : 0, opacity: 0 }}
-              animate={{ scaleX: 1, opacity: 1 }}
-              transition={{ duration: quick ? 0.3 : 0.5, ease: OUT, delay: quick ? 0.5 : nameDelay + 1.55 }}
-            />
-          )}
-          <motion.p key={`fig-${run}`} className="hero-mono hero-chip hero-fig whitespace-nowrap leading-[1.7] text-ink" {...fade(nameDelay + 1.8, 0)}>
-            <span className="text-accent">Fig. 01</span>
-            <br />
-            {portrait ? "n = 1" : `${PROFILE.name}, n = 1`}
-          </motion.p>
         </div>
       )}
 
@@ -706,8 +753,19 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
       {/* Top: the name (plain markup: there from the first frame, even before the scripts run) */}
       <header className="absolute inset-x-0 top-0 z-30 flex items-start justify-between px-[var(--pad)] pt-[clamp(16px,2.4vw,30px)]">
         <Link href="/" aria-label={`${PROFILE.name}, home`} className={`text-[clamp(1.3rem,1.7vw,1.55rem)] text-ink ${FOCUS}`}>
-          <Logo />
+          <Logo mark />
         </Link>
+        {/* where he is, and the time there now */}
+        <p className="hero-mono hero-clock flex items-center gap-2.5 pt-1 text-ink">
+          <span aria-hidden className="hero-live" />
+          {PLACE.label}
+          {onClient && (
+            <>
+              <span aria-hidden className="text-ink/40">·</span>
+              <time className="tabular-nums">{TORONTO_TIME.format(minute * 60_000)}</time>
+            </>
+          )}
+        </p>
       </header>
 
       {/* The live tilt reading, beside the scale */}
@@ -770,21 +828,62 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
         )}
       </AnimatePresence>
 
-      {/* Reveal, wide screens: the name on the water either side of him, the rest in a small panel */}
+      {/* Reveal, wide screens: the name is behind him (in the photo, above); a dark vignette rises
+          out of his jacket along the bottom, with numbers on the left, a scroll cue in the middle and
+          what he does, with the way in, on the right */}
       <AnimatePresence>
         {revealed && !portrait && (
-          <motion.div key={`title-${run}`} className="hero-title z-20" exit={{ opacity: 0, transition: { duration: 0.3 } }}>
-            <motion.p className="hero-mono hero-eyebrow flex items-center gap-2.5 text-ink" {...fade(nameDelay, 0)}>
-              <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-              {PROFILE.role}
-            </motion.p>
-            <h1 className="hero-name font-display">
-              <span className="sr-only">{PROFILE.name}</span>
-              <span aria-hidden>{decode(FIRST_NAME, 0)}</span>
-              <span aria-hidden>{decode(LAST_NAME, 0.3)}</span>
-            </h1>
-            {/* wide screens: the two ways to reach him, on the water under his first name */}
-            <div className="hero-cta">{actions}</div>
+          <motion.div
+            key={`shade-${run}`}
+            aria-hidden
+            className="hero-shade pointer-events-none absolute inset-x-0 bottom-0 z-[15]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.1, delay: Math.max(0, nameDelay - 0.2), ease: "easeOut" }}
+            exit={{ opacity: 0, transition: { duration: 0.3 } }}
+          />
+        )}
+        {revealed && !portrait && (
+          <motion.div key={`foot-${run}`} className="hero-foot hero-on-dark z-20" exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+            {/* bottom left: two of the numbers behind the work */}
+            <dl className="hero-stats">
+              {[STATS[0], STATS[3]].map((s, i) => (
+                <motion.div key={s.label} className="hero-stat" {...fade(nameDelay + 0.5 + i * 0.1)}>
+                  <dt className="hero-mono text-paper/70">{s.label}</dt>
+                  <dd className="font-display tabular-nums">{s.value}</dd>
+                </motion.div>
+              ))}
+            </dl>
+            {/* the middle: a small trend line that says "there is more below" */}
+            <motion.a href="#intro" className={`hero-scroll ${FOCUS}`} aria-label="Scroll to the next section" {...fade(nameDelay + 1.2, 0)}>
+              <svg aria-hidden viewBox="0 0 104 30" className="h-[30px] w-[104px] overflow-visible">
+                <polyline points="2,26 22,18 36,22 54,12 68,16 86,6 102,3" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="1.5 4" strokeLinecap="round" />
+                {[
+                  [2, 26],
+                  [22, 18],
+                  [36, 22],
+                  [54, 12],
+                  [68, 16],
+                  [86, 6],
+                ].map(([x, y], i) => (
+                  <circle key={x} cx={x} cy={y} r="2" fill="currentColor" style={{ animationDelay: `${i * 0.18}s` }} />
+                ))}
+                <circle cx="102" cy="3" r="3.2" className="fill-[#9fb4c9]" />
+              </svg>
+              <span className="hero-mono">Scroll</span>
+            </motion.a>
+            {/* bottom right: what he does, and the way in */}
+            <div className="hero-side">
+              <h1 className="sr-only">{PROFILE.name}</h1>
+              <motion.p className="hero-role" {...fade(nameDelay + 0.6)}>
+                {PROFILE.role}
+              </motion.p>
+              {at}
+              <motion.p className="hero-line text-paper/85" {...fade(nameDelay + 0.8)}>
+                {PROFILE.heroLine}
+              </motion.p>
+              {actions}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -800,19 +899,7 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
             transition={{ duration: 0.9, delay: Math.max(0, nameDelay - 0.2), ease: [0.22, 1, 0.36, 1] }}
             exit={{ opacity: 0, transition: { duration: 0.3 } }}
           >
-            <div className="hero-card">
-              <motion.p className="hero-mono hero-eyebrow flex items-center gap-2.5 text-ink-2" {...fade(nameDelay, 0)}>
-                <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-                {PROFILE.role}
-              </motion.p>
-              <h1 className="hero-name font-display">
-                <span className="sr-only">{PROFILE.name}</span>
-                <span aria-hidden className="whitespace-nowrap">
-                  {decode(PROFILE.name, 0)}
-                </span>
-              </h1>
-              {blurb}
-            </div>
+            <div className="hero-card hero-on-dark">{copy}</div>
           </motion.div>
         )}
       </AnimatePresence>
