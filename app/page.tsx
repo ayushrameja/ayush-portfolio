@@ -1,26 +1,10 @@
-import TopBar from "@/components/TopBar";
-import Bust from "@/components/bust/Bust";
-import Story from "@/components/story/Story";
-import Log from "@/components/Log";
-import CaseCards from "@/components/CaseCards";
-import Spec from "@/components/Spec";
-import { Contact, FieldTrip, Footer } from "@/components/Closing";
+import Hero from "@/components/hero/Hero";
 
-/** One logbook: the introduction, the entries, the cases, the spec sheet, an off-duty page, contact. */
+/** For now the home page is the opening scene alone. Sections come back under it later. */
 export default function Home() {
   return (
-    <>
-      <TopBar />
-      <main>
-        <Bust />
-        <Story />
-        <Log />
-        <CaseCards />
-        <Spec />
-        <FieldTrip />
-        <Contact />
-      </main>
-      <Footer />
-    </>
+    <main>
+      <Hero />
+    </main>
   );
 }

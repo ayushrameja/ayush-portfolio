@@ -1,32 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
-import SmoothScroll from "@/components/SmoothScroll";
-import { PROFILE, SITE_URL } from "@/content/profile";
+import { ENTRIES, PROFILE, SITE_URL } from "@/content/profile";
+import { HERO_FILES } from "@/components/hero/config";
 
 const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
   variable: "--font-schibsted",
+});
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-newsreader",
 });
 const plex = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-plex-mono",
 });
-const caveat = Caveat({
-  subsets: ["latin"],
-  weight: ["500", "700"],
-  variable: "--font-caveat",
-});
 
+const CITY = PROFILE.location.split(",")[0];
 const TITLE = `${PROFILE.name} · ${PROFILE.role}`;
-const DESCRIPTION =
-  "Ayush Kakkar is a data scientist in Toronto turning messy operational data into models, pipelines and dashboards people act on.";
+const DESCRIPTION = `${PROFILE.name}, ${PROFILE.role} in ${CITY}. ${PROFILE.line} ${PROFILE.now}`;
+const PHOTO = HERO_FILES.hero;
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f6f3ec",
+  viewportFit: "cover",
+  themeColor: "#b0bdc9", // the top of the sky
 };
 
 export const metadata: Metadata = {
@@ -42,10 +44,10 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [
       {
-        url: "/photos/graduation.jpg",
-        width: 840,
-        height: 1440,
-        alt: "Ayush Kakkar, smiling, in a navy blazer",
+        url: PHOTO.file,
+        width: PHOTO.width,
+        height: PHOTO.height,
+        alt: `${PROFILE.name}, ${PROFILE.role}`,
       },
     ],
   },
@@ -58,25 +60,16 @@ const PERSON_LD = {
   name: PROFILE.name,
   jobTitle: PROFILE.role,
   url: SITE_URL,
-  image: `${SITE_URL}/photos/graduation.jpg`,
+  image: `${SITE_URL}${PHOTO.file}`,
   address: {
     "@type": "PostalAddress",
-    addressLocality: "Toronto",
+    addressLocality: CITY,
     addressRegion: "ON",
     addressCountry: "CA",
   },
+  worksFor: { "@type": "Organization", name: ENTRIES[0].org },
   alumniOf: "University of Windsor",
   sameAs: [PROFILE.linkedin],
-  knowsAbout: [
-    "Data science",
-    "NLP",
-    "Machine learning",
-    "Snowflake",
-    "Python",
-    "SQL",
-    "Power BI",
-    "AWS",
-  ],
 };
 
 export default function RootLayout({
@@ -85,14 +78,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${schibsted.variable} ${plex.variable} ${caveat.variable}`}
+      className={`${schibsted.variable} ${newsreader.variable} ${plex.variable}`}
     >
-      <body className="graph-paper min-h-dvh overflow-x-clip font-sans antialiased">
+      <body className="min-h-dvh overflow-x-clip font-sans antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_LD) }}
         />
-        <SmoothScroll>{children}</SmoothScroll>
+        {children}
       </body>
     </html>
   );

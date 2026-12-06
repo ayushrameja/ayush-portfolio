@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#f6f3ec"/>
-  <rect x="8" y="8" width="48" height="48" rx="6" fill="none" stroke="#15171c" stroke-width="3"/>
-  <line x1="18" y1="8" x2="18" y2="56" stroke="#e8492c" stroke-width="3"/>
-  <text x="38" y="42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="22" fill="#15171c">AK</text>
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b0bdc9"/>
+      <stop offset="1" stop-color="#f0ede7"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#s)"/>
+  <line x1="10" y1="46" x2="54" y2="46" stroke="#16181b" stroke-width="2" stroke-opacity=".45"/>
+  <path d="M10 52 C22 52 24 20 32 20 C40 20 42 52 54 52" fill="none" stroke="#16181b" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="32" cy="20" r="4" fill="#16181b"/>
 </svg>
