@@ -1,5 +1,5 @@
 import TopBar from "@/components/TopBar";
-import Hero from "@/components/Hero";
+import Story from "@/components/story/Story";
 import Log from "@/components/Log";
 import CaseCards from "@/components/CaseCards";
 import Spec from "@/components/Spec";
@@ -11,7 +11,7 @@ export default function Home() {
     <>
       <TopBar />
       <main>
-        <Hero />
+        <Story />
         <Log />
         <CaseCards />
         <Spec />

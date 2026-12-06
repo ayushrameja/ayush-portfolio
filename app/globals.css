@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 /*
  * "The Logbook": Ayush builds eLogbooks, so his portfolio is one. Warm paper with a faint graph grid,
@@ -23,12 +24,6 @@
 html {
   background: var(--color-paper);
   color: var(--color-ink);
-  scroll-behavior: smooth;
-}
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
 }
 
 /* Graph paper: a 24px grid with a stronger line every 5 squares, very faint */
