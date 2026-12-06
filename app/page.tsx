@@ -1,4 +1,5 @@
 import TopBar from "@/components/TopBar";
+import Bust from "@/components/bust/Bust";
 import Story from "@/components/story/Story";
 import Log from "@/components/Log";
 import CaseCards from "@/components/CaseCards";
@@ -11,6 +12,7 @@ export default function Home() {
     <>
       <TopBar />
       <main>
+        <Bust />
         <Story />
         <Log />
         <CaseCards />

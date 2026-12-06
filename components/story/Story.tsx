@@ -4,14 +4,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useLenis } from "lenis/react";
 import { CASES } from "@/content/cases";
-import { PROFILE } from "@/content/profile";
-import { TapedPhoto } from "@/components/ui";
 import {
   PALETTE,
   clusters,
   histogram,
   lanes,
-  nameLayout,
   noise,
   plants,
   rng,
@@ -87,7 +84,7 @@ export default function Story() {
     let stages: Stages | null = null;
     let fonts = { sans: "sans-serif", mono: "monospace" };
     let introStart = 0;
-    let introDone = reduce;
+    let introDone = true; // the bust above does the intro now
     let raf = 0;
     let visible = true;
     let lastP = -1;
@@ -114,9 +111,8 @@ export default function Story() {
       };
       await document.fonts.ready;
       await document.fonts.load(`900 100px ${fonts.sans}`).catch(() => undefined);
-      const lines = ["AYUSH", "KAKKAR"];
       layouts = [
-        nameLayout(n, stages.name, vw, vh, fonts.sans, lines),
+        noise(n, vw, vh),
         clusters(n, stages.scene, vw, vh),
         lanes(n, stages.scene, vw, vh, stages.narrow),
         plants(n, stages.scene, vw, vh, stages.narrow),
@@ -266,61 +262,21 @@ export default function Story() {
   };
 
   return (
-    <section ref={sectionRef} id="story" aria-labelledby="hero-name" className="relative" style={{ height: `${100 + (SCENES - 1) * 130}vh` }}>
+    <section ref={sectionRef} id="story" aria-label="Case studies, told in dots" className="relative" style={{ height: `${100 + (SCENES - 1) * 130}vh` }}>
       <div className="sticky top-0 h-dvh overflow-clip">
         <canvas ref={canvasRef} aria-hidden className="absolute inset-0" />
 
-        {/* 00 · hero */}
-        <div data-scene="0" className="pointer-events-none absolute inset-0" style={{ opacity: 0 }}>
-          <h1 id="hero-name" className="sr-only">
-            {PROFILE.name}, {PROFILE.role}
-          </h1>
-          <div className="absolute inset-x-5 top-[41%] md:left-[max(32px,min(64px,4vw))] md:right-auto md:top-[60%] md:max-w-[min(56vw,820px)]">
-            <p className="flex flex-wrap items-baseline gap-x-3 text-2xl font-bold tracking-tight md:text-3xl">
-              <span className="relative isolate">
-                {PROFILE.role}
-                <span aria-hidden className="absolute inset-x-[-4px] bottom-0.5 -z-10 h-3 -rotate-1 bg-signal/25" />
-              </span>
-              <span className="label text-muted">
-                {PROFILE.credential} · {PROFILE.location}
-              </span>
-            </p>
-            <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-2">
-              {PROFILE.line} <span className="text-ink">{PROFILE.now}</span>
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href="#contact" className="group inline-flex items-center gap-2.5 rounded-md bg-signal px-5 py-3 font-semibold text-white shadow-[0_10px_24px_-12px_rgba(232,73,44,.9)] transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-signal-dark">
-                Get in touch
-                <span aria-hidden className="size-1.5 rounded-full bg-white transition-transform group-hover:scale-150" />
-              </a>
-              <a href="#cases" className="inline-flex items-center rounded-md border-2 border-ink bg-paper/70 px-5 py-2.5 font-semibold transition-colors hover:bg-ink hover:text-paper">
-                Skip to the case files
-              </a>
-            </div>
+        {/* 00 · the noise the bust burst into */}
+        <div data-scene="0" className="pointer-events-none absolute inset-0 grid place-items-center px-5 text-center" style={{ opacity: 0 }}>
+          <div className="max-w-2xl rounded-2xl bg-paper/70 px-6 py-8 backdrop-blur-[2px]">
+            <p className="label text-signal">The work</p>
+            <h2 className="mt-4 text-[clamp(2.4rem,6vw,4.8rem)] font-black leading-[0.92] tracking-[-0.045em]">
+              Every project starts
+              <br />
+              as <span className="text-muted">noise.</span>
+            </h2>
+            <p className="mx-auto mt-5 max-w-md text-lg text-ink-2">Keep scrolling: the dots sort themselves into four real problems he solved.</p>
           </div>
-          {/* the photo, taped in beside the name (wide screens) */}
-          <div className="absolute right-[max(32px,4vw)] top-[15%] hidden w-[min(26vw,340px)] md:block">
-            <TapedPhoto
-              src="/photos/graduation.jpg"
-              alt="Ayush Kakkar smiling in a navy blazer at his University of Windsor graduation"
-              width={840}
-              height={1440}
-              priority
-              tilt={2.5}
-              objectPosition="50% 12%"
-              sizes="340px"
-              caption={
-                <>
-                  MEng, done <span className="text-signal">✓</span>
-                  <span className="ml-2 text-base text-muted">Univ. of Windsor</span>
-                </>
-              }
-            />
-          </div>
-          <p className="label absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap text-muted">
-            <span aria-hidden className="inline-block size-1.5 animate-bounce rounded-full bg-signal" />
-            Scroll: watch the noise sort itself out
-          </p>
         </div>
 
         {/* 01–04 · the cases */}
