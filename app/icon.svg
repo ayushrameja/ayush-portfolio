@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#f6f3ec"/>
+  <rect x="8" y="8" width="48" height="48" rx="6" fill="none" stroke="#15171c" stroke-width="3"/>
+  <line x1="18" y1="8" x2="18" y2="56" stroke="#e8492c" stroke-width="3"/>
+  <text x="38" y="42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="22" fill="#15171c">AK</text>
+</svg>

@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+ * "The Logbook": Ayush builds eLogbooks, so his portfolio is one. Warm paper with a faint graph grid,
+ * ink-black type, one signal colour (Golden Gate orange) and a sky blue for comparisons.
+ */
+@theme {
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
+
+  --color-paper: #f6f3ec;
+  --color-paper-2: #efebe1;
+  --color-ink: #15171c;
+  --color-ink-2: #3d4048;
+  --color-muted: #6b6d74;
+  --color-rule: #d9d3c5;
+  --color-signal: #e8492c;
+  --color-signal-dark: #c2361c;
+  --color-sky: #2f6fb0;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Graph paper: a 24px grid with a stronger line every 5 squares, very faint */
+.graph-paper {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(rgba(21, 23, 28, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 23, 28, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(21, 23, 28, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 23, 28, 0.06) 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+  background-position: -1px -1px;
+}
+
+/* Small monospace labels: timestamps, entry numbers, field names */
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+::selection {
+  background: var(--color-signal);
+  color: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+}
