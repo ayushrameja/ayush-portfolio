@@ -42,7 +42,7 @@ export default async function CasePage({ params }: Props) {
     <div className="day min-h-dvh">
       <header className="flex items-center justify-between gap-6 px-[var(--pad)] pt-[clamp(16px,2.4vw,30px)]">
         <Link href="/" aria-label={`${PROFILE.name}, home`} className="text-[clamp(1.3rem,1.7vw,1.55rem)]">
-          <Logo />
+          <Logo mark />
         </Link>
         <Link href="/#work" className="label group flex items-center gap-2.5 text-ink">
           <span aria-hidden className="transition-transform duration-300 group-hover:-translate-x-1 motion-reduce:transform-none">←</span>

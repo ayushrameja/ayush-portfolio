@@ -4,6 +4,7 @@ import "./globals.css";
 import { ENTRIES, PROFILE, SITE_URL } from "@/content/profile";
 import { HERO_FILES } from "@/components/hero/config";
 import SmoothScroll from "@/components/SmoothScroll";
+import Dock from "@/components/Dock";
 
 /*
  * Type, in the family of the sister site (arnold.templio.app) without copying it: a geometric display
@@ -95,6 +96,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_LD) }}
         />
         <SmoothScroll>{children}</SmoothScroll>
+        <Dock />
       </body>
     </html>
   );
