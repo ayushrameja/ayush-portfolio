@@ -1,23 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { Instrument_Serif, JetBrains_Mono, Sora } from "next/font/google";
 import "./globals.css";
 import { ENTRIES, PROFILE, SITE_URL } from "@/content/profile";
 import { HERO_FILES } from "@/components/hero/config";
 
-const schibsted = Schibsted_Grotesk({
+/*
+ * Type, in the family of the sister site (arnold.templio.app) without copying it: a geometric display
+ * sans (Sora here, Outfit there), an italic serif for accent words (Instrument Serif), a mono for the
+ * data readouts (JetBrains Mono) and Google Sans Flex for body text.
+ */
+const sora = Sora({ subsets: ["latin"], variable: "--font-sora" });
+const instrument = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-schibsted",
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
 });
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  axes: ["opsz"],
-  variable: "--font-newsreader",
-});
-const plex = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-});
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 const CITY = PROFILE.location.split(",")[0];
 const TITLE = `${PROFILE.name} · ${PROFILE.role}`;
@@ -78,8 +77,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${schibsted.variable} ${newsreader.variable} ${plex.variable}`}
+      className={`${sora.variable} ${instrument.variable} ${jetbrains.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font -- Google Sans Flex isn't in next/font yet */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap"
+        />
+      </head>
       <body className="min-h-dvh overflow-x-clip font-sans antialiased">
         <script
           type="application/ld+json"

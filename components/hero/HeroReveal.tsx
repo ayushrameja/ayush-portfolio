@@ -24,7 +24,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -45,8 +44,6 @@ import { PROFILE } from "@/content/profile";
 import type { HeroMedia, Still } from "./media";
 import Decode from "./Decode";
 import { Field, readFigure, readRoofline, type Layout, type Stage } from "./field";
-import { SunSpark } from "./SunSpark";
-import { clock, degrees, sunDay } from "./sun";
 import {
   FIELD,
   FIGURE,
@@ -78,13 +75,6 @@ const CAMERA = cubicBezier(0.65, 0, 0.35, 1);
 const OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const FOCUS =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink";
-
-const TORONTO_CLOCK = new Intl.DateTimeFormat("en-CA", {
-  timeZone: PLACE.timeZone,
-  hourCycle: "h23",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 /** Registration marks low in the sky, in % of the screen: something for the camera to move past once the chart has left. */
 const MARKS: [number, number][] = [
@@ -244,13 +234,11 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
   const reduce = useReducedMotion() ?? false;
   const [phase, setPhase] = useState<Phase>("loading");
   const [mode, setMode] = useState<Mode>("full");
-  const [run, setRun] = useState(0); // bump to replay
+  const [run] = useState(0); // keys the reveal's pieces
   const [charting, setCharting] = useState(false); // the scatter is running (not on a quick entry)
 
   const portrait = useSyncExternalStore(subscribePortrait, isPortrait, notPortrait);
   const minute = useSyncExternalStore(subscribeMinute, currentMinute, noMinute);
-  const day = useMemo(() => (minute ? sunDay(minute * 60_000, PLACE) : null), [minute]);
-  const time = minute ? TORONTO_CLOCK.format(minute * 60_000) : "";
   const onClient = minute !== 0;
 
   const progress = useMotionValue(0); // 0..1, loading
@@ -492,11 +480,6 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
     setMode("quick");
     setPhase("reveal");
   }, []);
-  const replay = useCallback(() => {
-    setMode("full");
-    setPhase("loading");
-    setRun((r) => r + 1);
-  }, []);
 
   const revealed = phase === "reveal";
   const quick = mode === "quick";
@@ -520,6 +503,17 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
     "--name-y": NAME_Y,
   } as CSSProperties;
 
+  const actions = (
+    <motion.div className="hero-actions mt-4 flex flex-wrap items-center gap-2.5" {...fade(nameDelay + 1)}>
+        <a href={`mailto:${PROFILE.email}`} className={`hero-btn hero-btn-ink ${FOCUS}`}>
+          Email
+          <span aria-hidden className="hero-btn-arrow">→</span>
+        </a>
+        <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className={`hero-btn hero-btn-line ${FOCUS}`}>
+          LinkedIn <span aria-hidden>↗</span>
+        </a>
+    </motion.div>
+  );
   const blurb = (
     <>
       <motion.p className="hero-line text-ink-2" {...fade(nameDelay + 0.75)}>
@@ -528,15 +522,7 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
       <motion.p className="hero-now mt-2.5 text-ink-2" {...fade(nameDelay + 0.85)}>
         {PROFILE.now}
       </motion.p>
-      <motion.div className="hero-actions mt-4 flex flex-wrap items-center gap-2.5" {...fade(nameDelay + 1)}>
-        <a href={`mailto:${PROFILE.email}`} className={`hero-btn hero-btn-ink ${FOCUS}`}>
-          Email
-          <span aria-hidden className="hero-btn-arrow">→</span>
-        </a>
-        <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className={`hero-btn hero-btn-line ${FOCUS}`}>
-          LinkedIn <span aria-hidden>↗</span>
-        </a>
-      </motion.div>
+      {actions}
     </>
   );
 
@@ -691,8 +677,6 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
                 <span className="hero-tower-line" />
                 <p className="hero-mono hero-tower-label leading-[1.7] text-ink">
                   <span className="text-accent">Ref. 01</span> · {TOWER.label}
-                  <br />
-                  <span className="text-ink-2">{TOWER.coords}</span>
                 </p>
               </motion.div>
             )}
@@ -718,49 +702,11 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
       {/* A veil of mist under the header so its ink always reads, whatever the picture is */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[20%] bg-gradient-to-b from-paper/60 to-transparent" />
 
-      {/* Top: the name (plain markup: there from the first frame, even before the scripts run) and Toronto time */}
+      {/* Top: the name (plain markup: there from the first frame, even before the scripts run) */}
       <header className="absolute inset-x-0 top-0 z-30 flex items-start justify-between px-[var(--pad)] pt-[clamp(16px,2.4vw,30px)]">
         <Link href="/" aria-label={`${PROFILE.name}, home`} className={`font-display text-[clamp(1.3rem,1.7vw,1.55rem)] leading-none tracking-[-0.01em] text-ink ${FOCUS}`}>
           {PROFILE.name}
         </Link>
-        <div className="hero-mono flex items-center gap-5 pt-1 text-ink/75">
-          <AnimatePresence>
-            {revealed && (
-              <motion.button
-                key="replay"
-                type="button"
-                onClick={replay}
-                title="Play the opening again"
-                className={`hero-mono cursor-pointer text-ink/60 transition-colors hover:text-ink ${FOCUS}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.3 } }}
-                transition={{ duration: 0.6, delay: quick ? 0.6 : nameDelay + 2.2 }}
-              >
-                <span aria-hidden>↻ </span>Replay
-              </motion.button>
-            )}
-          </AnimatePresence>
-          <span>
-            Toronto{" "}
-            <span className="tabular-nums">{time}</span>
-          </span>
-          {/* phones: the credit lives up here, so the sheet under him stays short */}
-          <AnimatePresence>
-            {revealed && portrait && (
-              <motion.span
-                key="credit"
-                className="absolute right-[var(--pad)] top-full mt-1.5 whitespace-nowrap text-ink/70"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.3 } }}
-                transition={{ duration: 0.6, delay: quick ? 0.6 : nameDelay + 2 }}
-              >
-                Images made with AI
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </div>
       </header>
 
       {/* The live tilt reading, beside the scale */}
@@ -836,23 +782,8 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
               <span aria-hidden>{decode(FIRST_NAME, 0)}</span>
               <span aria-hidden>{decode(LAST_NAME, 0.3)}</span>
             </h1>
-            <motion.p className="hero-mono hero-place text-ink" {...fade(nameDelay + 0.95, 0)}>
-              {PLACE.label} · {PLACE.coords}
-            </motion.p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {revealed && !portrait && (
-          <motion.div
-            key={`panel-${run}`}
-            className="hero-card-slot absolute z-20"
-            initial={{ opacity: 0, y: reduce ? 0 : 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: quick ? 0.2 : nameDelay + 0.6, ease: [0.22, 1, 0.36, 1] }}
-            exit={{ opacity: 0, transition: { duration: 0.3 } }}
-          >
-            <div className="hero-card">{blurb}</div>
+            {/* wide screens: the two ways to reach him, on the water under his first name */}
+            <div className="hero-cta">{actions}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -871,7 +802,7 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
             <div className="hero-card">
               <motion.p className="hero-mono hero-eyebrow flex items-center gap-2.5 text-ink-2" {...fade(nameDelay, 0)}>
                 <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-                {PROFILE.role} · {PLACE.label}
+                {PROFILE.role}
               </motion.p>
               <h1 className="hero-name font-display">
                 <span className="sr-only">{PROFILE.name}</span>
@@ -881,33 +812,6 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
               </h1>
               {blurb}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Bottom-right: today's sun curve, small and live, and the image credit (wide screens) */}
-      <AnimatePresence>
-        {revealed && !portrait && (
-          <motion.div
-            key={`corner-${run}`}
-            className="hero-mono hero-chip absolute bottom-[clamp(22px,5cqh,48px)] right-[var(--pad)] z-20 flex items-end gap-4 text-right leading-[1.8] text-ink"
-            {...fade(nameDelay + 1.9)}
-            exit={{ opacity: 0, transition: { duration: 0.3 } }}
-          >
-            {day && (
-              <span className="pb-1 text-ink-2">
-                <SunSpark day={day} />
-              </span>
-            )}
-            <span>
-              {day && (
-                <span className="block tabular-nums">
-                  Sun {degrees(day.nowAlt)}
-                  {day.sunset !== undefined && <span className="text-ink-2"> · sets {clock(day.sunset)}</span>}
-                </span>
-              )}
-              <span className="block text-ink-2">Images made with AI</span>
-            </span>
           </motion.div>
         )}
       </AnimatePresence>
