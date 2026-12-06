@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { animate, useMotionValue, useReducedMotion, useScroll, useSpring } from "framer-motion";
 
 /*
  * The hero's idea carried down the page: a band of scattered dots that the scroll resolves into
@@ -9,7 +9,9 @@ import { useReducedMotion, useScroll, useSpring } from "framer-motion";
  *
  *   trend : noise settles onto a rising line, with honest residuals, and the fit is drawn through it
  *   grid  : noise files into rows and columns, a table
- *   text  : noise gathers into words (the name, at the foot of the page)
+ *   text  : noise gathers into words (the name, at the foot of the page). Like the name in the
+ *           footer of arnold.templio.app, it plays once, on its own clock, when it comes into view,
+ *           so it always finishes, even on a short page you can't scroll far down.
  *
  * The dots are invented, not data. One canvas, drawn only when the scroll moves and the band is in
  * range; with reduced motion it is drawn once, already resolved.
@@ -133,7 +135,30 @@ export default function DotMorph({
     target: wrap,
     offset: shape === "text" ? ["start end", "end 96%"] : ["start 95%", "center 50%"],
   });
-  const p = useSpring(scrollYProgress, { stiffness: 80, damping: 22, mass: 0.6 });
+  const scrubbed = useSpring(scrollYProgress, { stiffness: 80, damping: 22, mass: 0.6 });
+  const played = useMotionValue(0);
+  const p = shape === "text" ? played : scrubbed;
+
+  // the words: once most of the band is on screen, gather them over a couple of seconds
+  useEffect(() => {
+    if (shape !== "text") return;
+    const box = wrap.current;
+    if (!box) return;
+    let run: ReturnType<typeof animate> | undefined;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        io.disconnect();
+        run = animate(played, 1, { duration: reduce ? 0 : 2.2, ease: "linear" });
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(box);
+    return () => {
+      io.disconnect();
+      run?.stop();
+    };
+  }, [shape, played, reduce]);
 
   useEffect(() => {
     const box = wrap.current;

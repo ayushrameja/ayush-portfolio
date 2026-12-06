@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "@/components/Logo";
 
@@ -21,11 +21,12 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-paper/70";
  * A dark tile bar at the bottom of the window (after the one on awwwards.com): the K in its own black
  * tile, a bordered tile per section with the one you are reading lit up, and a light tile for the
  * résumé. Where you are on the page, and a way to any section.
- * On the home page it waits until the hero has scrolled away; on a case page it is there from the
- * start and its links lead back to the home page's sections.
+ * On the home page it waits until the hero has scrolled away; on a case page or the résumé it is
+ * there from the start, with a single "Go back" in place of the section links.
  */
 export default function Dock() {
   const pathname = usePathname();
+  const router = useRouter();
   const home = pathname === "/";
   const reduce = useReducedMotion();
   const [past, setPast] = useState(false);
@@ -85,44 +86,72 @@ export default function Dock() {
           transition={{ type: "spring", stiffness: 260, damping: 28 }}
         >
           <div className="dock pointer-events-auto flex items-center gap-1.5 p-1.5">
-            <Link href="/" aria-label="Ayush Kakkar, home" className={`dock-k hidden sm:flex ${FOCUS}`}>
+            <Link
+              href="/"
+              aria-label="Ayush Kakkar, home"
+              className={`dock-k hidden sm:flex ${FOCUS}`}
+            >
               <Logo mark pod="fill-[#9db4cb]" />
             </Link>
-            <div className="flex items-center gap-1.5">
-              {ITEMS.map((item) => {
-                const on = current === item.id;
-                // phones have room for four sections and the résumé: About goes (the hero is the about)
-                const cls = `dock-item ${on ? "is-on" : ""} ${item.id === "intro" ? "hidden sm:flex" : "flex"} ${FOCUS}`;
-                const inner = (
-                  <>
-                    {on && (
-                      <motion.span
-                        layoutId="dock-pill"
-                        className="dock-lit"
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      />
-                    )}
-                    <span className="relative">{item.label}</span>
-                  </>
-                );
-                return home ? (
-                  <a key={item.id} href={`#${item.id}`} className={cls} aria-current={on ? "true" : undefined}>
-                    {inner}
-                  </a>
-                ) : (
-                  <Link key={item.id} href={`/#${item.id}`} className={cls}>
-                    {inner}
-                  </Link>
-                );
-              })}
-            </div>
-            <Link
-              href="/resume"
-              className={`dock-cta flex ${FOCUS}`}
-              aria-current={pathname === "/resume" ? "page" : undefined}
-            >
-              Résumé
-            </Link>
+            {!home ? (
+              // off the home page the sections are a page away: one way back instead of five links
+              <Link
+                href={pathname.startsWith("/cases/") ? "/#work" : "/"}
+                onClick={(e) => {
+                  // came from this site? go back, so the home page keeps where you were
+                  if (
+                    document.referrer.startsWith(location.origin) &&
+                    history.length > 1
+                  ) {
+                    e.preventDefault();
+                    router.back();
+                  }
+                }}
+                className={`dock-item flex gap-2 ${FOCUS}`}
+              >
+                <span aria-hidden>←</span>
+                <span className="relative">Go back</span>
+              </Link>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                {ITEMS.map((item) => {
+                  const on = current === item.id;
+                  // phones have room for four sections and the résumé: About goes (the hero is the about)
+                  const cls = `dock-item ${on ? "is-on" : ""} ${item.id === "intro" ? "hidden sm:flex" : "flex"} ${FOCUS}`;
+                  const inner = (
+                    <>
+                      {on && (
+                        <motion.span
+                          layoutId="dock-pill"
+                          className="dock-lit"
+                          transition={{
+                            type: "spring",
+                            stiffness: 380,
+                            damping: 32,
+                          }}
+                        />
+                      )}
+                      <span className="relative">{item.label}</span>
+                    </>
+                  );
+                  return (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      className={cls}
+                      aria-current={on ? "true" : undefined}
+                    >
+                      {inner}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+            {pathname !== "/resume" && (
+              <Link href="/resume" className={`dock-cta flex ${FOCUS}`}>
+                Résumé
+              </Link>
+            )}
           </div>
         </motion.nav>
       )}

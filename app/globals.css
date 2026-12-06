@@ -619,6 +619,28 @@ html {
   backdrop-filter: blur(22px);
   mask: linear-gradient(to bottom, #0000 75%, #000 87.5%);
 }
+/* phones: three layers instead of seven. Each one re-blurs what scrolls under it on every frame,
+   which a phone's GPU feels; three still read as the same soft edge */
+@media (max-width: 767px) {
+  .edge-blur > i:nth-child(n + 4) {
+    display: none;
+  }
+  .edge-blur > i:nth-child(1) {
+    -webkit-backdrop-filter: blur(1.5px);
+    backdrop-filter: blur(1.5px);
+    mask: linear-gradient(to bottom, #0000 0%, #000 25%, #000 45%, #0000 65%);
+  }
+  .edge-blur > i:nth-child(2) {
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    mask: linear-gradient(to bottom, #0000 35%, #000 60%, #000 75%, #0000 92%);
+  }
+  .edge-blur > i:nth-child(3) {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    mask: linear-gradient(to bottom, #0000 65%, #000 90%);
+  }
+}
 .edge-blur::after {
   content: "";
   position: absolute;
