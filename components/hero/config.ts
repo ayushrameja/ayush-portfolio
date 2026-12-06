@@ -37,10 +37,29 @@ export const TRAVEL = SKY_H - SEAM;
 /** Timings, in seconds unless named otherwise. */
 export const MIN_LOADING_MS = 2600;
 export const MAX_LOADING_MS = 10_000; // never wait longer than this for slow images
+export const LOCK_S = 0.5; // the beat after the clustering converges, before the camera moves
 export const TILT_S = 2.4;
-export const WIPE_S = 1.5; // the measuring line that plots him into the scene (wide screens)
-export const NAME_DELAY_S = 0.6; // after the reveal starts
+export const HOLD_S = 0.18; // the dot skyline holds on the real one for a moment
+export const PLOT_S = 1.15; // the dots leave the skyline and gather into him
+export const RESOLVE_S = 0.85; // the photograph comes up through the dots
+export const NAME_DELAY_S = 0.25; // after the photograph starts to resolve
 export const START_TILT_DEG = 40; // camera tilt shown while loading; reads 0° at the horizon
+
+/** The loading scatter: how many dots, and how often k-means takes a step on them. */
+export const FIELD = {
+  points: { landscape: 3600, portrait: 1800 },
+  clusters: { landscape: 4, portrait: 3 },
+  stepMs: 170,
+} as const;
+
+/**
+ * Where to look for the skyline, in % of the picture's height: the roofline is read from the photo
+ * (scene.jpg wide, hero-mobile.jpg tall) between `top` and the waterline. Adjust with a new render.
+ */
+export const SKYLINE = {
+  landscape: { top: 0, water: 51.5 },
+  portrait: { top: 10, water: 44 },
+} as const;
 
 /** Toronto City Hall, rounded. Used for the coordinates readout and the sun curve. */
 export const PLACE = {
@@ -52,9 +71,19 @@ export const PLACE = {
 } as const;
 
 /**
- * The caption pinned to him on wide screens, in % of hero.jpg: where the leader line starts (on his
- * shoulder) and how far up and right the label sits. Adjust once the real photo is in.
+ * The caption pinned to him, in % of the photo: the leader line starts at (x, y) on him, bends at
+ * (ex, ey) and the label starts at lx. Adjust once a new photo is in.
  */
-export const FIGURE = { x: 73, y: 77.5, dx: 6, dy: -17 } as const;
+export const FIGURE = {
+  landscape: { x: 73, y: 77.5, ex: 78.2, ey: 81, lx: 81.5 },
+  /** phones: the label sits left of his face, the line runs back to his temple */
+  portrait: { x: 35.5, y: 61, ex: 31, ey: 56.5, lx: 29.5 },
+} as const;
+
+/** A second annotation on wide screens: the CN Tower's pod, in % of hero.jpg, with its real position. */
+export const TOWER = { x: 27, y: 15.2, label: "CN Tower", coords: "43.6426° N 79.3871° W" } as const;
+
+/** Wide screens: the name sits on the water either side of him; its baseline, in % of hero.jpg. */
+export const NAME_Y = 66.5;
 
 export const SESSION_KEY = "ak-hero-seen";
