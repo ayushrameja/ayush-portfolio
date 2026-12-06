@@ -628,7 +628,7 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
   return (
     <section
       ref={sectionRef}
-      className="hero relative h-dvh w-full overflow-hidden text-ink"
+      className="hero relative h-svh w-full overflow-hidden text-ink"
       style={vars}
       aria-label={`${PROFILE.name}, ${PROFILE.role}`}
       onClick={revealed ? undefined : skip}

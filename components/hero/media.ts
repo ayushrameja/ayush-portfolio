@@ -72,7 +72,7 @@ function jpegSize(file: string): { width: number; height: number } | undefined {
 
 type Entry = { file: string; width: number; height: number };
 
-function still(entry: Entry, sizes: string, size = jpegSize(entry.file)): Still {
+function still(entry: Entry, sizes: string, size = jpegSize(entry.file), quality = 85): Still {
   const width = size?.width ?? entry.width;
   const height = size?.height ?? entry.height;
   const { props } = getImageProps({
@@ -81,7 +81,7 @@ function still(entry: Entry, sizes: string, size = jpegSize(entry.file)): Still 
     width,
     height,
     sizes,
-    quality: 85,
+    quality,
   });
   return { src: props.src, srcSet: props.srcSet ?? "", sizes, width, height };
 }
@@ -103,7 +103,8 @@ export function heroMedia(): HeroMedia {
   };
 
   return {
-    sky: still(HERO_FILES.sky, coverSizes((SKY_H / 100) * (sky.width / sky.height)), sky),
+    // the sky is soft and mostly passes behind the loading chart: a lighter file is enough
+    sky: still(HERO_FILES.sky, coverSizes((SKY_H / 100) * (sky.width / sky.height)), sky, 60),
     scene: still(HERO_FILES.scene, coverSizes(landscape)),
     hero: still(HERO_FILES.hero, coverSizes(landscape), wide),
     heroMobile: still(HERO_FILES.heroMobile, coverSizes(portrait), tall),

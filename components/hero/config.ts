@@ -47,7 +47,7 @@ export const START_TILT_DEG = 40; // camera tilt shown while loading; reads 0° 
 
 /** The loading scatter: how many dots, and how often k-means takes a step on them. */
 export const FIELD = {
-  points: { landscape: 3600, portrait: 1800 },
+  points: { landscape: 3600, portrait: 1200 }, // phones: fewer, so the intro runs light
   clusters: { landscape: 4, portrait: 3 },
   stepMs: 110,
 } as const;
