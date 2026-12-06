@@ -3,6 +3,7 @@ import { Instrument_Serif, JetBrains_Mono, Sora } from "next/font/google";
 import "./globals.css";
 import { ENTRIES, PROFILE, SITE_URL } from "@/content/profile";
 import { HERO_FILES } from "@/components/hero/config";
+import SmoothScroll from "@/components/SmoothScroll";
 
 /*
  * Type, in the family of the sister site (arnold.templio.app) without copying it: a geometric display
@@ -93,7 +94,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON_LD) }}
         />
-        {children}
+        <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>
   );

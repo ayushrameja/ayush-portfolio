@@ -42,6 +42,7 @@ import {
 import Link from "next/link";
 import { PROFILE } from "@/content/profile";
 import type { HeroMedia, Still } from "./media";
+import Logo from "@/components/Logo";
 import Decode from "./Decode";
 import { Field, readFigure, readRoofline, type Layout, type Stage } from "./field";
 import {
@@ -704,8 +705,8 @@ export default function HeroReveal({ media }: { media: HeroMedia }) {
 
       {/* Top: the name (plain markup: there from the first frame, even before the scripts run) */}
       <header className="absolute inset-x-0 top-0 z-30 flex items-start justify-between px-[var(--pad)] pt-[clamp(16px,2.4vw,30px)]">
-        <Link href="/" aria-label={`${PROFILE.name}, home`} className={`font-display text-[clamp(1.3rem,1.7vw,1.55rem)] leading-none tracking-[-0.01em] text-ink ${FOCUS}`}>
-          {PROFILE.name}
+        <Link href="/" aria-label={`${PROFILE.name}, home`} className={`text-[clamp(1.3rem,1.7vw,1.55rem)] text-ink ${FOCUS}`}>
+          <Logo />
         </Link>
       </header>
 
