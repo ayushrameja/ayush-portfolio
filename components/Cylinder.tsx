@@ -29,11 +29,15 @@ const SKEW_MAX = 3.2;
  * Kept cheap for phones: only blocks near the window are touched each frame, and only those get
  * their own layer (will-change); the frame loop runs only while scrolling or settling; and the
  * window height is read only on a real resize, so the phone's address bar sliding in and out
- * doesn't make the page jump. Nothing moves with reduced motion.
+ * doesn't make the page jump. Nothing moves with reduced motion, or in Firefox-based browsers.
  */
 export default function Cylinder() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Firefox and its forks (Zen, LibreWolf…) re-render the page's text from scratch whenever its
+    // lean or scale changes, so every scroll frame redrew everything: about 20ms frames with dozens
+    // of hitches per scroll, against a steady 8ms with the effect off. There the page just scrolls.
+    if (/firefox/i.test(navigator.userAgent)) return;
     const root = document.querySelector<HTMLElement>(".day");
     if (!root) return;
 
