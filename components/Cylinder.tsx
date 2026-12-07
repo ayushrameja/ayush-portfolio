@@ -29,15 +29,17 @@ const SKEW_MAX = 3.2;
  * Kept cheap for phones: only blocks near the window are touched each frame, and only those get
  * their own layer (will-change); the frame loop runs only while scrolling or settling; and the
  * window height is read only on a real resize, so the phone's address bar sliding in and out
- * doesn't make the page jump. Nothing moves with reduced motion, or in Firefox-based browsers.
+ * doesn't make the page jump. Nothing moves with reduced motion. Firefox-based browsers get a
+ * GPU-friendly version (see below).
  */
 export default function Cylinder() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Firefox and its forks (Zen, LibreWolf…) re-render the page's text from scratch whenever its
-    // lean or scale changes, so every scroll frame redrew everything: about 20ms frames with dozens
-    // of hitches per scroll, against a steady 8ms with the effect off. There the page just scrolls.
-    if (/firefox/i.test(navigator.userAgent)) return;
+    // Firefox and its forks (Zen, LibreWolf…) re-render text from scratch whenever a 2D skew or
+    // scale on it changes, so the lean and the squash redrew the page every scroll frame (dozens of
+    // hitches per scroll). A real 3D tilt is drawn once and turned on the GPU, so there the drum
+    // tilts each block back in perspective instead of squashing it, and the page doesn't lean.
+    const gecko = /firefox/i.test(navigator.userAgent);
     const root = document.querySelector<HTMLElement>(".day");
     if (!root) return;
 
@@ -49,11 +51,20 @@ export default function Cylinder() {
 
     const pageTop = (el: HTMLElement) => {
       let y = 0;
-      for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      for (
+        let n: HTMLElement | null = el;
+        n;
+        n = n.offsetParent as HTMLElement | null
+      )
+        y += n.offsetTop;
       return y;
     };
     const reset = (el: HTMLElement) => {
-      el.style.scale = el.style.translate = el.style.willChange = "";
+      el.style.scale =
+        el.style.translate =
+        el.style.willChange =
+        el.style.rotate =
+          "";
     };
 
     let skew = 0;
@@ -69,7 +80,9 @@ export default function Cylinder() {
       still = dy === 0 ? still + 1 : 0;
 
       // the lean: follows the speed, eases back to straight
-      const want = Math.max(-SKEW_MAX, Math.min(SKEW_MAX, dy * SKEW_PER_PX));
+      const want = gecko
+        ? 0
+        : Math.max(-SKEW_MAX, Math.min(SKEW_MAX, dy * SKEW_PER_PX));
       skew += (want - skew) * 0.16;
       if (Math.abs(skew) < 0.005) skew = 0;
       root.style.transform = skew ? `skewY(${skew.toFixed(3)}deg)` : "";
@@ -93,10 +106,17 @@ export default function Cylinder() {
         const s = 1 - shrink * k * k;
         const along = (k * vh) / 2; // how far from the middle it would be on a flat page
         if (!it.on) {
-          it.el.style.willChange = "scale, translate";
+          it.el.style.willChange = gecko
+            ? "rotate, translate"
+            : "scale, translate";
+          if (gecko && it.el.parentElement)
+            it.el.parentElement.style.perspective = "1400px";
           it.on = true;
         }
-        it.el.style.scale = `${s.toFixed(4)} ${(s * Math.cos(turn)).toFixed(4)}`;
+        if (gecko)
+          it.el.style.rotate = `x ${((-turn * 180) / Math.PI).toFixed(2)}deg`;
+        else
+          it.el.style.scale = `${s.toFixed(4)} ${(s * Math.cos(turn)).toFixed(4)}`;
         it.el.style.translate = `0 ${(R * Math.sin(turn) - along).toFixed(1)}px`;
       }
       // keep going while the page moves or the lean is still settling
@@ -113,14 +133,16 @@ export default function Cylinder() {
       // the pinned elements, found once (the timeline is Tailwind's `sticky`)
       const pinned = Array.from(root.querySelectorAll<HTMLElement>(".sticky"));
       const isPinned = (el: Element) => pinned.includes(el as HTMLElement);
-      const holdsPinned = (el: Element) => pinned.some((p) => p !== el && el.contains(p));
+      const holdsPinned = (el: Element) =>
+        pinned.some((p) => p !== el && el.contains(p));
       const found: Item[] = [];
       const visit = (el: HTMLElement, depth: number) => {
         if (isPinned(el)) return;
         const h = el.offsetHeight;
         const split = h > vh * 0.4 || holdsPinned(el); // smaller pieces read as a smoother drum
         if (split && el.children.length && depth < 6) {
-          for (const c of Array.from(el.children)) visit(c as HTMLElement, depth + 1);
+          for (const c of Array.from(el.children))
+            visit(c as HTMLElement, depth + 1);
           return;
         }
         if (!h || holdsPinned(el)) return;
@@ -158,7 +180,8 @@ export default function Cylinder() {
     window.addEventListener("resize", onResize);
     // the first measure waits for a quiet moment, out of the way of the hero's intro
     const first = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) window.requestIdleCallback(start, { timeout: 1500 });
+      if ("requestIdleCallback" in window)
+        window.requestIdleCallback(start, { timeout: 1500 });
       else start();
     }, 300);
 
