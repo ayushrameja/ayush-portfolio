@@ -4,8 +4,8 @@ import { useEffect } from "react";
 
 /** How far round the drum the top and bottom edges of the window are, in degrees. */
 const MAX_DEG = 58;
-/** Phones: further round, and a little smaller at the edges, or a tall narrow screen hides the effect. */
-const MAX_DEG_PHONE = 66;
+/** Narrower than this is a phone: the lean only, no drum. */
+const PHONE = 768;
 /** The skew: degrees per pixel scrolled in a frame, and the most it ever leans. */
 const SKEW_PER_PX = 0.09;
 const SKEW_MAX = 3.2;
@@ -16,7 +16,8 @@ const SKEW_MAX = 3.2;
  * cosine of how far round the drum they are), a touch narrower, and bunch up towards the middle (on a
  * drum, what is far round shows at R·sin θ, not at its distance along the surface). On top of that
  * the whole page leans into the scroll (a skew that follows the scroll speed and settles back to
- * straight when you stop), on desktop and phones alike.
+ * straight when you stop). Phones get the lean only: on a narrow screen the drum squashed the
+ * text more than it helped.
  *
  * It works block by block: anything under 40% of the window turns as one piece; anything taller, or
  * holding a pinned (sticky) element, is split into its children instead, so the career timeline
@@ -69,9 +70,8 @@ export default function Cylinder() {
       if (Math.abs(skew) < 0.005) skew = 0;
       root.style.transform = skew ? `skewY(${skew.toFixed(3)}deg)` : "";
 
-      const phone = vw < 768;
-      const rad = ((phone ? MAX_DEG_PHONE : MAX_DEG) * Math.PI) / 180;
-      const shrink = phone ? 0.1 : 0.07;
+      const rad = (MAX_DEG * Math.PI) / 180;
+      const shrink = 0.07;
       const R = vh / 2 / rad; // the drum's radius: the window's half-height is `max` degrees of it
       const mid = y + vh / 2;
       for (const it of items) {
@@ -104,6 +104,8 @@ export default function Cylinder() {
 
     const collect = () => {
       for (const it of items) reset(it.el);
+      items = [];
+      if (vw < PHONE) return kick(); // phones: no drum, the lean still runs
       // the pinned elements, found once (the timeline is Tailwind's `sticky`)
       const pinned = Array.from(root.querySelectorAll<HTMLElement>(".sticky"));
       const isPinned = (el: Element) => pinned.includes(el as HTMLElement);

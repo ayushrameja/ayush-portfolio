@@ -648,6 +648,18 @@ html {
   background: linear-gradient(to bottom, rgb(14 17 22 / 0) 0%, rgb(14 17 22 / 0.08) 45%, rgb(14 17 22 / 0.26) 100%);
 }
 
+/* Firefox and its forks (Zen, LibreWolf…): Gecko re-blurs every backdrop-filter layer on each scroll
+   frame, and the seven stacked layers alone took frame times from ~15ms to ~37ms in testing. There
+   the edge is a plain shade instead, a little deeper so the dock still stands out */
+@supports (-moz-appearance: none) {
+  .edge-blur > i {
+    display: none;
+  }
+  .edge-blur::after {
+    background: linear-gradient(to bottom, rgb(14 17 22 / 0) 0%, rgb(14 17 22 / 0.12) 45%, rgb(14 17 22 / 0.34) 100%);
+  }
+}
+
 /* The bottom dock (components/Dock), after awwwards.com: a dark bar of square-cornered tiles */
 .dock {
   border-radius: 10px;
@@ -655,6 +667,12 @@ html {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   box-shadow: 0 18px 50px -20px rgb(14 17 22 / 0.6);
+}
+@supports (-moz-appearance: none) {
+  .dock {
+    background: rgb(52 54 58 / 0.97);
+    backdrop-filter: none;
+  }
 }
 .dock-k,
 .dock-item,
